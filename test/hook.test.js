@@ -42,7 +42,7 @@ after(() => {
 function encontrarSh() {
   const candidatos = [];
   try {
-    const execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8', mode: 0o755 }).trim();
+    const execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim();
     const raiz = path.resolve(execPath, '..', '..', '..');
     candidatos.push(path.join(raiz, 'usr', 'bin', 'sh.exe'));
     candidatos.push(path.join(raiz, 'bin', 'sh'));
@@ -111,7 +111,7 @@ describe('hook — comportamento do script', () => {
         "printf 'Dry-run: nada foi commitado.\\n  feat: sugestao decorada\\n  (sugestão por regras locais)\\n'",
         '',
       ].join('\n'),
-      'utf8',
+      { encoding: 'utf8', mode: 0o755 },   
     );
 
     const msgFile = path.join(pasta, 'COMMIT_EDITMSG');
