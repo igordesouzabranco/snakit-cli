@@ -1,12 +1,7 @@
 #!/usr/bin/env node
 
-// Ponto de entrada da CLI.
-// A linha acima (shebang) diz ao sistema operacional para executar este arquivo
-// com o Node.js, permitindo rodar `snakit` direto no terminal.
-
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import { comandoCommit } from '../src/commands/commit.js';
 import { comandoNew } from '../src/commands/new.js';
@@ -20,8 +15,7 @@ import { comandoAdd } from '../src/commands/add.js';
 
 // Lê a versão direto do package.json: assim nunca sobra versão divergente
 // entre o `--version` e o que foi publicado no npm.
-const aqui = path.dirname(fileURLToPath(import.meta.url));
-const pacote = JSON.parse(readFileSync(path.join(aqui, '..', 'package.json'), 'utf8'));
+const pacote = JSON.parse(readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8'));
 
 // Cria o programa principal e registra os comandos nele.
 const program = new Command();
@@ -59,6 +53,7 @@ import { comandoReadme } from '../src/commands/readme.js';
 program.addCommand(comandoReadme());
 import { comandoStats } from '../src/commands/stats.js';
 import { comandoBranch } from '../src/commands/branch.js';
+import { RAIZ_PACOTE } from '../src/utils/root.js';
 program.addCommand(comandoStats());
 program.addCommand(comandoBranch());
 

@@ -5,6 +5,29 @@
 
 // --- Regras de erro (segredos e arquivos sensíveis) -------------------------
 
+export interface Linha {
+  arquivo: string;
+  linha: number;
+  conteudo: string;
+}
+
+export interface Achado {
+  nivel: 'erro' | 'aviso';
+  regra: string;
+  arquivo: string;
+  linha: number;
+  trecho: string;
+}
+
+export interface ArquivoStage {
+  caminho: string;
+  tamanho?: number;
+  ehBinario?: boolean;
+}
+
+/** Entrada da varredura: uma linha, ou o marcador de início de hunk. */
+type Registro = Partial<Linha> & { __hunk?: boolean; proxima?: number };
+
 const REGRAS_SEGREDO = [
   { regra: 'chave-aws', padrao: /AKIA[0-9A-Z]{16}/ },
   { regra: 'chave-anthropic', padrao: /sk-ant-[A-Za-z0-9_-]{20,}/ },
@@ -34,7 +57,7 @@ const MARCA_IGNORAR = 'snakit-ignore';
 // --- Utilidades internas ----------------------------------------------------
 
 /** Substitui cada segredo encontrado pela sua 1ª parte + reticências. */
-export function mascararSegredos(texto) {
+export function mascararSegredos(texto: string): string {
   let saida = String(texto);
   for (const { padrao } of REGRAS_SEGREDO) {
     saida = saida.replace(new RegExp(padrao.source, 'g'), (trecho) => trecho.slice(0, 4) + '…');
@@ -44,7 +67,7 @@ export function mascararSegredos(texto) {
 
 /** Cria um achado já mascarado: NENHUM trecho sai daqui com segredo inteiro,
  *  nem os avisos (um console.log com a chave não pode vazar no log de CI). */
-function achado(nivel, regra, arquivo, linha, trecho) {
+function achado(nivel: Achado['nivel'], regra: string, arquivo: string, linha: number, trecho: string): Achado {
   return { nivel, regra, arquivo, linha, trecho: mascararSegredos(trecho) };
 }
 
@@ -53,8 +76,8 @@ function achado(nivel, regra, arquivo, linha, trecho) {
  * cada uma como { arquivo, linha, conteudo }. Linhas removidas (começam com
  * `-`) e cabeçalhos (`+++`, `---`, `@@`) são ignorados.
  */
-export function extrairLinhasAdicionadas(diff) {
-  const linhas = [];
+export function extrairLinhasAdicionadas(diff: string): Linha[] {
+  const linhas: Registro[] = [];
   let arquivo = '';
 
   for (const bruta of String(diff).split(/\r?\n/)) {
@@ -71,8 +94,8 @@ export function extrairLinhasAdicionadas(diff) {
       continue;
     }
     if (bruta.startsWith('+') && !bruta.startsWith('+++')) {
-      const controle = linhas[linhas.length - 1];
-      const numero = controle && controle.__hunk ? controle.proxima : (controle?.linha ?? 0) + 1;
+      const controle: Registro | undefined = linhas[linhas.length - 1];
+      const numero: number = controle && controle.__hunk ? controle.proxima! : (controle?.linha ?? 0) + 1;
       linhas.push({ arquivo, linha: numero, conteudo: bruta.slice(1) });
       continue;
     }
@@ -81,14 +104,14 @@ export function extrairLinhasAdicionadas(diff) {
 
     // Linha de contexto (não deveria existir com -U0, mas não custa nada).
     const controle = linhas[linhas.length - 1];
-    if (controle && controle.__hunk) controle.proxima += 1;
+    if (controle && controle.__hunk) controle.proxima! += 1;
   }
 
-  return linhas.filter((l) => !l.__hunk && typeof l.linha === 'number');
+  return linhas.filter((l): l is Linha => !l.__hunk && typeof l.linha === 'number');
 }
 
 /** Diz se o caminho está nas pastas/arquivos onde debug é aceitável. */
-export function caminhoPermitidoDebug(caminho) {
+export function caminhoPermitidoDebug(caminho: string): boolean {
   const normalizado = String(caminho).replace(/\\/g, '/');
   return (
     /(^|\/)test\//.test(normalizado) ||
@@ -100,7 +123,7 @@ export function caminhoPermitidoDebug(caminho) {
   );
 }
 
-function ehArquivoDeCodigo(caminho) {
+function ehArquivoDeCodigo(caminho: string) {
   return /\.(js|jsx|ts|tsx)$/.test(String(caminho));
 }
 
@@ -109,8 +132,8 @@ function ehArquivoDeCodigo(caminho) {
  * e devolve os achados (erros de segredo + avisos de debug/TODO).
  * Linhas com o comentário `snakit-ignore` são puladas.
  */
-export function analisarLinhas(linhas) {
-  const achados = [];
+export function analisarLinhas(linhas: Linha[]): Achado[] {
+  const achados: Achado[] = [];
 
   for (const { arquivo, linha, conteudo } of linhas) {
     if (String(conteudo).includes(MARCA_IGNORAR)) continue;
@@ -139,7 +162,7 @@ export function analisarLinhas(linhas) {
 }
 
 /** Diz se o conteúdo lido (ou o nome do arquivo) denuncia binário. */
-export function ehBinario(caminho, buffer) {
+export function ehBinario(caminho: string, buffer?: Buffer): boolean {
   if (buffer && buffer.length > 0) {
     const inicio = buffer.subarray(0, 8192);
     if (inicio.includes(0)) return true;
@@ -152,8 +175,8 @@ export function ehBinario(caminho, buffer) {
  * Recebe [{ caminho, tamanho, ehBinario }] e devolve achados de erro
  * (arquivos sensíveis) e aviso (arquivo/binário grande).
  */
-export function analisarArquivosStage(arquivos) {
-  const achados = [];
+export function analisarArquivosStage(arquivos: ArquivoStage[]): Achado[] {
+  const achados: Achado[] = [];
 
   for (const { caminho, tamanho = 0, ehBinario: binario = false } of arquivos) {
     const normalizado = String(caminho).replace(/\\/g, '/');
@@ -177,11 +200,11 @@ export function analisarArquivosStage(arquivos) {
  * Ponto de entrada puro: junta diff do stage + metadados dos arquivos
  * e devolve { erros, avisos } já ordenados por arquivo e linha.
  */
-export function analisarStage({ diff = '', arquivos = [] } = {}) {
+export function analisarStage({ diff = '', arquivos = [] }: { diff?: string; arquivos?: ArquivoStage[] } = {}) {
   const linhas = extrairLinhasAdicionadas(diff);
   const achados = [...analisarLinhas(linhas), ...analisarArquivosStage(arquivos)];
 
-  const porPosicao = (a, b) =>
+  const porPosicao = (a: Achado, b: Achado) =>
     String(a.arquivo).localeCompare(String(b.arquivo)) || (a.linha || 0) - (b.linha || 0);
 
   return {

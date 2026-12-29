@@ -1,16 +1,15 @@
 import { Command } from 'commander';
-import { existsSync, readFileSync, writeFileSync, cpSync } from 'node:fs';
+import { existsSync, readdirSync, cpSync, copyFileSync } from 'node:fs';
 import path from 'node:path';
 import inquirer from 'inquirer';
-import { fileURLToPath } from 'node:url';
 import chalk from 'chalk';
+import { RAIZ_PACOTE } from '../utils/root.js';
 
-const AQUI = path.dirname(fileURLToPath(import.meta.url));
-const RECURSOS = path.join(AQUI, '..', 'resources');
+const RECURSOS = path.join(RAIZ_PACOTE, 'src', 'resources');
 
-function listarRecursos() {
+function listarRecursos(): string[] {
   try {
-    return require('node:fs').readdirSync(RECURSOS, { withFileTypes: true })
+    return readdirSync(RECURSOS, { withFileTypes: true })
       .filter(i => i.isDirectory())
       .map(i => i.name);
   } catch { return ['eslint', 'prettier', 'vitest', 'docker', 'ci', 'husky', 'env', 'license']; }
@@ -44,7 +43,7 @@ Exemplos:
         return;
       }
       // Copiar arquivos do recurso sobre o projeto atual
-      for (const item of require('node:fs').readdirSync(origem, { withFileTypes: true })) {
+      for (const item of readdirSync(origem, { withFileTypes: true })) {
         const src = path.join(origem, item.name);
         const dst = path.join(process.cwd(), item.name);
         if (existsSync(dst) && item.isFile()) {
@@ -52,9 +51,9 @@ Exemplos:
           continue;
         }
         if (item.isDirectory()) {
-          require('node:fs').cpSync(src, dst, { recursive: true });
+          cpSync(src, dst, { recursive: true });
         } else {
-          require('node:fs').copyFileSync(src, dst);
+          copyFileSync(src, dst);
         }
       }
       console.log(chalk.green('✔ Recurso "' + recurso + '" adicionado.'));

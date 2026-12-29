@@ -1,18 +1,22 @@
-// src/utils/files.js
-// Copia o template escolhido para a pasta nova e troca os placeholders
-// (textos entre chaves, como {{nome}}) pelos valores reais.
-
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync, renameSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { RAIZ_PACOTE } from './root.js';
+import type { Config } from './config.js';
 
-const AQUI = path.dirname(fileURLToPath(import.meta.url));
-const RAIZ_TEMPLATES = path.join(AQUI, '..', 'templates');
+export interface Template {
+  valor: string;
+  nome: string;
+  descricao: string;
+  pasta?: string;
+  passoInstalacao?: 'npm' | 'nenhum';
+  proximosPassos?: string[];
+}
 
-// Extensões que consideramos texto seguro para trocar placeholders.
-// Imagens e binários são ignorados: ler e reescrever eles como UTF-8
-// corromperia o arquivo. Arquivos com extensão fora desta lista passam
-// por uma checagem de bytes nulos (ver ehTexto).
+type Validacao = { ok: true; nome: string } | { ok: false; erro: string };
+type Dados = Record<string, unknown>;
+
+const RAIZ_TEMPLATES = path.join(RAIZ_PACOTE, 'src', 'templates');
+
 const EXTENSOES_DE_TEXTO = new Set([
   '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx',
   '.json', '.md', '.html', '.css', '.txt',
@@ -20,8 +24,6 @@ const EXTENSOES_DE_TEXTO = new Set([
   '.py', '.toml', '.cfg', '.ini', '.sh', '.sql', '.gitignore',
 ]);
 
-// Extensões que nunca são texto: nem passam pelo sniffing, para não
-// reescrever um binário "disfarçado" (ex.: PNG pequeno, sem byte nulo).
 const EXTENSOES_BINARIAS = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.ico', '.webp', '.avif',
   '.pdf', '.zip', '.gz', '.tar', '.exe', '.dll', '.so', '.wasm',
@@ -30,13 +32,7 @@ const EXTENSOES_BINARIAS = new Set([
 
 const NOME_VALIDO = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
-/**
- * Valida o nome de um projeto.
- * Devolve { ok: true } ou { ok: false, erro: 'motivo' }.
- * Regras: sem espaços, sem caracteres fora de letras/números/. / - / _,
- * e não pode começar com ponto ou hífen.
- */
-export function validarNomeProjeto(nome) {
+export function validarNomeProjeto(nome: unknown): Validacao {
   const nomeLimpo = String(nome ?? '').trim();
 
   if (!nomeLimpo) return { ok: false, erro: 'O nome do projeto não pode ficar vazio.' };
@@ -53,12 +49,7 @@ export function validarNomeProjeto(nome) {
   return { ok: true, nome: nomeLimpo };
 }
 
-// Catálogo dos templates: nome amigável para o menu/commit + descrição.
-// A ordem define a ordem do menu do `snakit new`.
-// `passoInstalacao` diz como o usuário instala dependências ('npm' ou
-// 'nenhum'); `proximosPassos` (opcional) substitui os comandos genéricos
-// de npm nos "Próximos passos" do `snakit new`.
-const CATALOGO = [
+const CATALOGO: Template[] = [
   { valor: 'express-mvc', nome: 'Express MVC', descricao: 'Express com estrutura MVC (controllers/, models/, routes/)', passoInstalacao: 'npm' },
   { valor: 'express-ts', nome: 'Express + TypeScript', descricao: 'Express MVC com TypeScript (ts-node, tsc)', passoInstalacao: 'npm' },
   { valor: 'react', nome: 'React', descricao: 'React mínimo com Vite', passoInstalacao: 'npm' },
@@ -87,7 +78,7 @@ const CATALOGO = [
  * `.snakitrc.json` declarar em "templatesExtras".
  * Devolve [{ valor, nome, descricao, pasta? }].
  */
-export function listarTemplates(config = {}) {
+export function listarTemplates(config: Partial<Config> = {}): Template[] {
   const pastas = new Set(
     readdirSync(RAIZ_TEMPLATES, { withFileTypes: true })
       .filter((item) => item.isDirectory())
@@ -112,7 +103,7 @@ export function listarTemplates(config = {}) {
  * árvore inteira de arquivos e subpastas.
  * Template extra aceita caminho absoluto ou relativo à pasta de trabalho.
  */
-export function copiarTemplate(template, destino, config = {}) {
+export function copiarTemplate(template: string, destino: string, config: Partial<Config> = {}): void {
   const extra = (config.templatesExtras ?? []).find((item) => item.valor === template);
   const origem = extra
     ? path.resolve(config.dir ?? process.cwd(), extra.pasta)
@@ -133,7 +124,7 @@ export function copiarTemplate(template, destino, config = {}) {
 
   // Renomear arquivos que começam com _ para . (npm ignora .gitignore no publish).
   // Só um underscore no início: __init__.py não é placeholder de dotfile.
-  function renomearRecursivo(dir) {
+  function renomearRecursivo(dir: string): void {
     for (const item of readdirSync(dir, { withFileTypes: true })) {
       const caminho = path.join(dir, item.name);
       if (item.isDirectory()) {
@@ -147,8 +138,8 @@ export function copiarTemplate(template, destino, config = {}) {
 }
 
 /** Lê os primeiros 8 KB e procura byte nulo: se houver, é binário. */
-function ehTexto(caminho) {
-  let descritor;
+function ehTexto(caminho: string): boolean {
+  let descritor: number | undefined;
   try {
     descritor = openSync(caminho, 'r');
     const buffer = Buffer.alloc(8192);
@@ -163,8 +154,8 @@ function ehTexto(caminho) {
 
 /** Caminha pela pasta devolvendo os arquivos de texto.
  *  Extensão conhecida (texto ou binária) decide direto; o resto é sniffado. */
-function listarArquivosDeTexto(dir) {
-  const encontrados = [];
+function listarArquivosDeTexto(dir: string): string[] {
+  const encontrados: string[] = [];
 
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     const caminho = path.join(dir, item.name);
@@ -185,7 +176,7 @@ function listarArquivosDeTexto(dir) {
 
 /** Renomeia pastas cujo nome tem placeholder (ex.: {{nome_pacote}}/ → meu_app/).
  *  Entra primeiro nas subpastas para não invalidar os caminhos do nível atual. */
-function renomearPastasComPlaceholder(dir, dados) {
+function renomearPastasComPlaceholder(dir: string, dados: Dados): void {
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     if (!item.isDirectory()) continue;
     const caminho = path.join(dir, item.name);
@@ -206,7 +197,7 @@ function renomearPastasComPlaceholder(dir, dados) {
  *      transforma "{{nome}} v1" em "minha-loja v1".
  * Chave desconhecida fica intacta, para não apagar acidentalmente.
  */
-export function substituirPlaceholders(dir, dados) {
+export function substituirPlaceholders(dir: string, dados: Dados): number {
   let alterados = 0;
 
   renomearPastasComPlaceholder(dir, dados);

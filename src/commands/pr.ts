@@ -4,7 +4,7 @@ import { gerarSugestao } from '../utils/rules.js';
 import { carregarConfig } from '../utils/config.js';
 import chalk from 'chalk';
 
-function obterCommitsEntre(base, atual = 'HEAD') {
+function obterCommitsEntre(base: string, atual = 'HEAD') {
   try {
     const saida = execSync(`git log ${base}..${atual} --pretty=format:"%h|%s|%b"`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     return saida.trim();
@@ -25,7 +25,7 @@ export function comandoPr() {
         console.log(chalk.yellow('Nenhum commit entre ' + opcoes.base + ' e a branch atual.'));
         return;
       }
-      const grupos = {};
+      const grupos: Record<string, { hash: string; assunto: string }[]> = {};
       for (const linha of commitsStr.split('\n').filter(Boolean)) {
         const [hash, assunto] = linha.split('|');
         const tipo = assunto.split(':')[0] || 'outros';

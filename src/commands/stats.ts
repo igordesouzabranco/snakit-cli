@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { execSync } from 'node:child_process';
 import chalk from 'chalk';
+import { mensagemDeErro } from '../utils/erros.js';
 
 export function comandoStats() {
   const cmd = new Command('stats');
@@ -16,8 +17,8 @@ export function comandoStats() {
       try {
         const saida = execSync(args.join(' '), { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
         const commits = saida ? saida.split('\n') : [];
-        const porTipo = {};
-        const porAutor = {};
+        const porTipo: Record<string, number> = {};
+        const porAutor: Record<string, number> = {};
         for (const linha of commits) {
           const partes = linha.split(' ');
           const hash = partes[0];
@@ -36,7 +37,7 @@ export function comandoStats() {
           console.log('  Por autor: ' + JSON.stringify(porAutor));
         }
       } catch (e) {
-        console.error(chalk.red('✖ Erro ao obter estatísticas: ' + (e.message || e)));
+        console.error(chalk.red('✖ Erro ao obter estatísticas: ' + mensagemDeErro(e)));
         process.exitCode = 1;
       }
     });

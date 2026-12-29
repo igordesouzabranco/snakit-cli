@@ -13,7 +13,7 @@ export function comandoConfig() {
     .argument('<chave>', 'nome da chave')
     .action((chave) => {
       const config = carregarConfig();
-      if (chave in config) console.log(chalk.green(config[chave]));
+      if (chave in config) console.log(chalk.green((config as unknown as Record<string, unknown>)[chave]));
       else console.error(chalk.red('Chave "' + chave + '" não encontrada.'));
     });
 
@@ -23,7 +23,7 @@ export function comandoConfig() {
     .argument('<valor>', 'valor')
     .action((chave, valor) => {
       const arquivo = '.snakitrc.json';
-      let config = {};
+      let config: Record<string, unknown> = {};
       if (existsSync(arquivo)) {
         try { config = JSON.parse(readFileSync(arquivo, 'utf8')); } catch { config = {}; }
       }

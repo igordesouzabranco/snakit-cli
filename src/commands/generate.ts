@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import chalk from 'chalk';
 
@@ -26,7 +26,7 @@ Exemplos:
         process.exitCode = 1;
         return;
       }
-      const recursos = { controller: 'controllers', model: 'models', route: 'routes', resource: '' };
+      const recursos: Record<string, string> = { controller: 'controllers', model: 'models', route: 'routes', resource: '' };
       const pasta = recursos[tipo] || tipo;
       if (!pasta) {
         console.error(chalk.red('✖ Tipo "' + tipo + '" não reconhecido. Use: controller, model, route, resource.'));
@@ -48,11 +48,11 @@ export default router;\n`;
           writeFileSync(arq, conteudo);
         }
         // Registra rota no app.js (simples: adiciona linha antes de module.exports)
-        const appConteudo = require('node:fs').readFileSync('app.js', 'utf8');
+        const appConteudo = readFileSync('app.js', 'utf8');
         const novaLinha = `app.use('/${nome}', require('./routes/${nome}').default);\n`;
         if (!appConteudo.includes(nome)) {
           const atualizado = appConteudo.replace('module.exports', novaLinha + '\nmodule.exports');
-          require('node:fs').writeFileSync('app.js', atualizado);
+          writeFileSync('app.js', atualizado);
         }
       } else {
         const arquivo = arquivoBase[0];

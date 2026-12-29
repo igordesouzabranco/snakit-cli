@@ -20,10 +20,10 @@ import {
   envSemIdentidade,
   limparPastasTemporarias,
 } from './helpers/git.js';
-import { obterIdentidade, temIdentidade } from '../src/utils/git.js';
+import { obterIdentidade, temIdentidade } from '../dist/src/utils/git.js';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(RAIZ, 'bin', 'snakit.js');
+const BIN = path.join(RAIZ, 'dist', 'bin', 'snakit.js');
 
 after(() => limparPastasTemporarias());
 

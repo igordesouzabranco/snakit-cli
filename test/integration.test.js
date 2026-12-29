@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { init, isGitRepo, getStagedFiles, add, commit, getCurrentBranch } from '../src/utils/git.js';
+import { init, isGitRepo, getStagedFiles, add, commit, getCurrentBranch } from '../dist/src/utils/git.js';
 
 // O runner do GitHub Actions não tem identidade de git (~/.gitconfig vazio).
 // Definimos as variáveis ANTES de qualquer commit para os testes não

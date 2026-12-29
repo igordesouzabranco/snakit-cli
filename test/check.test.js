@@ -17,7 +17,7 @@ import {
   mascararSegredos,
   caminhoPermitidoDebug,
   ehBinario,
-} from '../src/utils/check.js';
+} from '../dist/src/utils/check.js';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -234,7 +234,7 @@ describe('ehBinario', () => {
 describe('snakit check — integração (CLI)', () => {
   function rodarCheck(pasta, ...args) {
     try {
-      const saida = execFileSync(process.execPath, [path.join(RAIZ, 'bin', 'snakit.js'), 'check', ...args], {
+      const saida = execFileSync(process.execPath, [path.join(RAIZ, 'dist', 'bin', 'snakit.js'), 'check', ...args], {
         cwd: pasta,
         encoding: 'utf8',
         stdio: ['pipe', 'pipe', 'pipe'],

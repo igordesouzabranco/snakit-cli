@@ -5,11 +5,25 @@
 
 // Verbos e palavras por idioma. `idioma` vem do .snakitrc.json e só muda
 // a MENSAGEM de commit — a interface da CLI continua em português.
-const TEXTOS = {
+// Exportado para os testes conferirem que todo tipo emitido pelas regras
+// tem verbo nos dois idiomas.
+export interface Arquivo {
+  file: string;
+  status: string;
+}
+
+export interface Sugestao {
+  type: string;
+  scope: string;
+  description: string;
+}
+
+export const TEXTOS: Record<string, Record<string, string>> = {
   'pt-BR': {
     feat: 'adiciona',
     fix: 'corrige',
     docs: 'atualiza',
+    style: 'atualiza',
     chore: 'atualiza',
     refactor: 'atualiza',
     test: 'atualiza',
@@ -20,6 +34,7 @@ const TEXTOS = {
     feat: 'add',
     fix: 'fix',
     docs: 'update',
+    style: 'update',
     chore: 'update',
     refactor: 'update',
     test: 'update',
@@ -30,7 +45,7 @@ const TEXTOS = {
 
 export const IDIOMAS_SUPORTADOS = Object.keys(TEXTOS);
 
-function textosDe(idioma) {
+function textosDe(idioma: string) {
   return TEXTOS[idioma] ?? TEXTOS['pt-BR'];
 }
 
@@ -60,23 +75,23 @@ const PADROES_DE_CONFIGURACAO = [
 ];
 
 /** Caminho com / sempre, para comparações iguais no Windows e no Linux. */
-function normalizarCaminho(caminho) {
+function normalizarCaminho(caminho: string) {
   return String(caminho).replace(/\\/g, '/');
 }
 
-function baseDoArquivo(caminho) {
+function baseDoArquivo(caminho: string) {
   const partes = normalizarCaminho(caminho).split('/');
   return partes[partes.length - 1];
 }
 
-function ehArquivoDeTeste(caminho) {
+function ehArquivoDeTeste(caminho: string) {
   const normalizado = normalizarCaminho(caminho);
   return /\.(test|spec)\.(js|mjs|cjs|jsx|ts|tsx|py|java|go|rs)$/i.test(normalizado) ||
          /test_.*\.py$|.*_test\.py$|.*Test\.java$|.*_test\.go$/i.test(normalizado) ||
          /(__tests__|tests)\//i.test(normalizado);
 }
 
-function ehDocumentacao(caminho) {
+function ehDocumentacao(caminho: string) {
   const normalizado = normalizarCaminho(caminho);
   const base = baseDoArquivo(normalizado);
   const emDocs = normalizado.startsWith('docs/');
@@ -85,12 +100,12 @@ function ehDocumentacao(caminho) {
   return emDocs || ehMd || ehReadme;
 }
 
-function ehConfiguracao(caminho) {
+function ehConfiguracao(caminho: string) {
   const base = baseDoArquivo(caminho);
   return PADROES_DE_CONFIGURACAO.some((padrao) => padrao.test(base));
 }
 
-function todosOsArquivos(caminhos, regra) {
+function todosOsArquivos(caminhos: string[], regra: (caminho: string) => boolean) {
   return caminhos.length > 0 && caminhos.every(regra);
 }
 
@@ -99,7 +114,7 @@ function todosOsArquivos(caminhos, regra) {
  * A ordem importa — se a branch for `fix-login` e só houver arquivos de
  * teste alterados, a regra 1 (test) responde antes da regra 5 (fix).
  */
-export function descobrirTipo(arquivos, branch = '') {
+export function descobrirTipo(arquivos: Arquivo[], branch = '') {
   const caminhos = arquivos.map((item) => item.file);
   if (caminhos.length === 0) return 'chore';
 
@@ -128,8 +143,8 @@ export function descobrirTipo(arquivos, branch = '') {
  * Escopo = primeira pasta dos arquivos alterados, se todos estiverem
  * na mesma pasta. Arquivo na raiz ou pastas diferentes → sem escopo.
  */
-export function descobrirEscopo(arquivos) {
-  const pastas = new Set();
+export function descobrirEscopo(arquivos: Arquivo[]) {
+  const pastas = new Set<string>();
 
   for (const { file } of arquivos) {
     const partes = normalizarCaminho(file).split('/');
@@ -149,7 +164,7 @@ export function descobrirEscopo(arquivos) {
  *   arquivo novo é "adiciona", arquivo mexido é "atualiza".
  * Assim `feat` nunca sai como "atualiza", mesmo com mudanças mistas.
  */
-function descobrirVerbo(arquivos, type, idioma) {
+function descobrirVerbo(arquivos: Arquivo[], type: string, idioma: string) {
   const textos = textosDe(idioma);
 
   const todosRemovidos = arquivos.every((item) => item.status === 'D');
@@ -169,7 +184,7 @@ function descobrirVerbo(arquivos, type, idioma) {
  * Um arquivo → usa o nome dele sem extensão; vários → conta.
  * Ex.: "adiciona userController", "remove 3 arquivos".
  */
-export function criarDescricao(arquivos, type, idioma = 'pt-BR') {
+export function criarDescricao(arquivos: Arquivo[], type: string, idioma = 'pt-BR') {
   if (arquivos.length === 0) return '';
 
   const textos = textosDe(idioma);
@@ -187,12 +202,12 @@ export function criarDescricao(arquivos, type, idioma = 'pt-BR') {
 }
 
 /** Monta a linha final: `tipo(escopo): descrição` ou `tipo: descrição`. */
-export function montarMensagem({ type, scope, description }) {
+export function montarMensagem({ type, scope, description }: Sugestao) {
   return scope ? `${type}(${scope}): ${description}` : `${type}: ${description}`;
 }
 
 /** Junta todas as decisões em um único objeto pronto para virar mensagem. */
-export function gerarSugestao(arquivos, branch = '', idioma = 'pt-BR') {
+export function gerarSugestao(arquivos: Arquivo[], branch = '', idioma = 'pt-BR') {
   const type = descobrirTipo(arquivos, branch);
   const scope = descobrirEscopo(arquivos);
   const description = criarDescricao(arquivos, type, idioma);

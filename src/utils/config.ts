@@ -9,17 +9,43 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { IDIOMAS_SUPORTADOS } from './rules.js';
 import { emailValido } from './git.js';
+import { mensagemDeErro } from './erros.js';
 
 export const ARQUIVO_CONFIG = '.snakitrc.json';
 
-const PADRAO = {
+export interface Identidade {
+  nome: string;
+  email: string;
+}
+
+export interface TemplateExtra {
+  valor: string;
+  nome: string;
+  descricao?: string;
+  pasta: string;
+}
+
+export interface Config {
+  idioma: string;
+  useAi: boolean;
+  templatesExtras: TemplateExtra[];
+  identidade: Identidade | null;
+  dir: string;
+  arquivo: string | null;
+  aviso: string | null;
+  tiposPermitidos?: string[];
+  escoposPermitidos?: string[];
+  tamanhoMaximoAssunto?: number;
+}
+
+const PADRAO: Pick<Config, 'idioma' | 'useAi' | 'templatesExtras' | 'identidade'> = {
   idioma: 'pt-BR',
   useAi: false,
   templatesExtras: [],
   identidade: null,
 };
 
-function ehTemplateValido(item) {
+function ehTemplateValido(item: any): item is TemplateExtra {
   return (
     item !== null &&
     typeof item === 'object' &&
@@ -35,9 +61,9 @@ function ehTemplateValido(item) {
  * Devolve { idioma, useAi, templatesExtras, dir, arquivo, aviso }.
  * `aviso` é uma string quando algo no arquivo estava errado (ou null).
  */
-export function carregarConfig(dir = process.cwd()) {
+export function carregarConfig(dir = process.cwd()): Config {
   const arquivo = path.join(dir, ARQUIVO_CONFIG);
-  const base = { ...PADRAO, dir, arquivo: null, aviso: null };
+  const base: Config = { ...PADRAO, dir, arquivo: null, aviso: null };
 
   if (!existsSync(arquivo)) return base;
 
@@ -48,7 +74,7 @@ export function carregarConfig(dir = process.cwd()) {
     return {
       ...base,
       arquivo,
-      aviso: `${ARQUIVO_CONFIG} não é um JSON válido (${erro.message}). Usando os padrões.`,
+      aviso: `${ARQUIVO_CONFIG} não é um JSON válido (${mensagemDeErro(erro)}). Usando os padrões.`,
     };
   }
 
@@ -60,7 +86,7 @@ export function carregarConfig(dir = process.cwd()) {
     };
   }
 
-  const config = { ...base, arquivo };
+  const config: Config = { ...base, arquivo };
 
   if (typeof bruto.idioma === 'string' && bruto.idioma.trim() !== '') {
     config.idioma = bruto.idioma.trim();

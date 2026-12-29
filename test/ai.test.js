@@ -13,7 +13,7 @@ import {
   limparResposta,
   obterChave,
   obterModelo,
-} from '../src/utils/ai.js';
+} from '../dist/src/utils/ai.js';
 
 after(() => {
   delete process.env.ANTHROPIC_API_KEY;
@@ -199,6 +199,11 @@ describe('ehMensagemValida', () => {
 
   test('aceita mensagem com corpo', () => {
     assert.equal(ehMensagemValida('feat: adiciona carrinho\n\nCorpo explicando o porquê.'), true);
+  });
+
+  test('aceita o marcador ! do breaking change', () => {
+    assert.equal(ehMensagemValida('feat!: remove api antiga'), true);
+    assert.equal(ehMensagemValida('feat(api)!: muda o contrato'), true);
   });
 
   test('rejeita texto solto', () => {

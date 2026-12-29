@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(RAIZ, 'bin', 'snakit.js');
+const BIN = path.join(RAIZ, 'dist', 'bin', 'snakit.js');
 const temporarias = [];
 
 function pastaTemporaria(prefixo = 'snakit-readme-') {
@@ -67,6 +67,17 @@ describe('README x CLI', () => {
     for (const comando of readme) {
       assert.ok(cli.has(comando), `README cita "snakit ${comando}", que não existe`);
     }
+  });
+
+  test('README documenta hook install [--ai], hook uninstall e hook status', () => {
+    const readme = readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
+    for (const trecho of ['snakit hook install', 'snakit hook uninstall', 'snakit hook status']) {
+      assert.ok(readme.includes(trecho), `README deve documentar "${trecho}"`);
+    }
+    assert.ok(
+      readme.includes('hook install [--ai]'),
+      'README deve citar a flag --ai do hook install',
+    );
   });
 
   test('README documenta snakit-ignore e as flags novas do check', () => {

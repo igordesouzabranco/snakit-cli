@@ -10,6 +10,22 @@
 
 import { extname } from 'node:path';
 
+interface OpcoesPrompt {
+  branch?: string;
+  diff: string;
+  idioma?: string;
+}
+
+interface OpcoesIA extends OpcoesPrompt {
+  provider?: string;
+  baseUrl?: string;
+}
+
+/** Parte da resposta da API que o snakit lê. */
+interface RespostaIA {
+  content?: { text?: string }[];
+}
+
 const URL_API = 'https://api.anthropic.com/v1/messages';
 const VERSAO_API = '2023-06-01';
 const MODELO_PADRAO = 'claude-haiku-5-5'; // menor custo da família atual
@@ -56,17 +72,17 @@ export function obterModelo() {
 }
 
 /** Caminho com / sempre (no Windows o git usa /, mas defensivo p/ path.join). */
-function normalizarCaminho(caminho) {
+function normalizarCaminho(caminho: string) {
   return String(caminho).replace(/\\/g, '/');
 }
 
-function nomeBase(caminho) {
+function nomeBase(caminho: string) {
   const partes = normalizarCaminho(caminho).split('/');
   return partes[partes.length - 1];
 }
 
 /** Diz se um arquivo não pode ser enviado para a API. */
-export function ehArquivoExcluido(caminho) {
+export function ehArquivoExcluido(caminho: string) {
   const normalizado = normalizarCaminho(caminho);
   const base = nomeBase(normalizado);
 
@@ -81,12 +97,12 @@ export function ehArquivoExcluido(caminho) {
  * Corta o diff em seções (uma por arquivo) e descarta as proibidas.
  * Devolve { diff, removidos } para a CLI poder avisar o usuário.
  */
-export function filtrarDiff(diff) {
+export function filtrarDiff(diff: string): { diff: string; removidos: string[] } {
   if (!diff || !diff.trim()) return { diff: '', removidos: [] };
 
   const secoes = diff.split(/(?=^diff --git )/m);
-  const mantidas = [];
-  const removidos = [];
+  const mantidas: string[] = [];
+  const removidos: string[] = [];
 
   for (const secao of secoes) {
     if (!secao.trim()) continue;
@@ -107,7 +123,7 @@ export function filtrarDiff(diff) {
 }
 
 /** Limita o tamanho do diff antes de mandar para a API. */
-export function truncarDiff(texto, limite = LIMITE_DIFF) {
+export function truncarDiff(texto: string, limite = LIMITE_DIFF) {
   if (texto.length <= limite) return { texto, truncado: false };
   return {
     texto: `${texto.slice(0, limite)}\n\n[... diff truncado pelo snakit ...]`,
@@ -119,7 +135,7 @@ export function truncarDiff(texto, limite = LIMITE_DIFF) {
  * Monta o prompt. Função pura: é ela que os testes exercitam sem gastar
  * um centavo.
  */
-export function montarPrompt({ branch, diff, idioma = 'pt-BR' }) {
+export function montarPrompt({ branch, diff, idioma = 'pt-BR' }: OpcoesPrompt) {
   return `Você gera mensagens de commit no padrão Conventional Commits.
 
 Escreva UMA única mensagem de commit para o diff abaixo.
@@ -143,14 +159,15 @@ ${diff}
 \`\`\``;
 }
 
-/** Valida o formato `tipo(escopo): descricao` (escopo opcional). */
-export function ehMensagemValida(mensagem) {
+/** Valida o formato `tipo(escopo): descricao` (escopo opcional), com o
+ *  marcador `!` opcional do breaking change (`feat!: ...`). */
+export function ehMensagemValida(mensagem: unknown) {
   const primeiraLinha = String(mensagem ?? '').split('\n')[0].trim();
-  return new RegExp(`^(${TIPOS_VALIDOS})(\\([^)]+\\))?: \\S.*$`).test(primeiraLinha);
+  return new RegExp(`^(${TIPOS_VALIDOS})(\\([^)]+\\))?!?: \\S.*$`).test(primeiraLinha);
 }
 
 /** Remove cercas de código (```) que o modelo por vezes adiciona. */
-export function limparResposta(texto) {
+export function limparResposta(texto: unknown) {
   return String(texto ?? '')
     .trim()
     .replace(/^```[a-zA-Z]*\s*/, '')
@@ -165,27 +182,29 @@ export function limparResposta(texto) {
  */
 async function carregarCliente() {
   try {
-    const modulo = await import('@anthropic-ai/sdk');
+    // Nome em variável: o pacote é opcional e pode não estar instalado.
+    const nomeSdk: string = '@anthropic-ai/sdk';
+    const modulo = await import(nomeSdk);
     const Anthropic = modulo.default ?? modulo.Anthropic;
-    return { tipo: 'sdk', cliente: new Anthropic({ apiKey: obterChave(), maxRetries: 1, timeout: TIMEOUT_MS }) };
+    return { tipo: 'sdk' as const, cliente: new Anthropic({ apiKey: obterChave(), maxRetries: 1, timeout: TIMEOUT_MS }) };
   } catch {
-    return { tipo: 'fetch' };
+    return { tipo: 'fetch' as const };
   }
 }
 
-async function chamarComFetch(payload) {
+async function chamarComFetch(payload: object) {
   const resposta = await fetch(URL_API, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      'x-api-key': obterChave(),
+      'x-api-key': obterChave() ?? '',
       'anthropic-version': VERSAO_API,
     },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
-  const dados = await resposta.json().catch(() => null);
+  const dados: any = await resposta.json().catch(() => null);
 
   if (!resposta.ok) {
     const motivo = dados?.error?.message ?? `HTTP ${resposta.status}`;
@@ -195,7 +214,7 @@ async function chamarComFetch(payload) {
   return extrairTexto(dados);
 }
 
-function extrairTexto(dados) {
+function extrairTexto(dados: RespostaIA | null) {
   const blocos = Array.isArray(dados?.content) ? dados.content : [];
   const texto = blocos.map((bloco) => bloco.text ?? '').join('').trim();
   if (!texto) throw new Error('a API devolveu uma resposta vazia');
@@ -206,7 +225,7 @@ function extrairTexto(dados) {
  * Chama a API e devolve o texto bruto da resposta.
  * Levanta erro em caso de falha/timeout — quem chama decide o fallback.
  */
-export async function gerarMensagemComIA({ branch, diff, idioma = 'pt-BR', provider = 'anthropic', baseUrl = '' }) {
+export async function gerarMensagemComIA({ branch, diff, idioma = 'pt-BR', provider = 'anthropic', baseUrl = '' }: OpcoesIA): Promise<string> {
   const url = provider === 'ollama' ? (process.env.OLLAMA_HOST || 'http://localhost:11434') + '/api/chat' :
     provider === 'openai' ? (baseUrl || process.env.SNAKIT_BASE_URL || 'https://api.openai.com/v1/chat/completions') : URL_API;
   const chave = provider === 'anthropic' ? obterChave() : (provider === 'openai' ? (process.env.OPENAI_API_KEY ?? '').trim() : null);
@@ -235,7 +254,7 @@ export async function gerarMensagemComIA({ branch, diff, idioma = 'pt-BR', provi
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    const dados = await resposta.json();
+    const dados: any = await resposta.json();
     const texto = (dados.message?.content || dados.response || '').trim();
     return texto;
   }
@@ -250,7 +269,7 @@ export async function gerarMensagemComIA({ branch, diff, idioma = 'pt-BR', provi
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    const dados = await resposta.json().catch(() => null);
+    const dados: any = await resposta.json().catch(() => null);
     if (!resposta.ok) {
       const motivo = dados?.error?.message ?? `HTTP ${resposta.status}`;
       throw new Error(`a API respondeu ${resposta.status} (${motivo})`);

@@ -11,6 +11,7 @@ import { getStagedFiles, getCurrentBranch, amend } from '../utils/git.js';
 import { garantirIdentidade } from '../utils/identidade.js';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
+import { mensagemDeErro } from '../utils/erros.js';
 
 export function comandoAmend() {
   const cmd = new Command('amend');
@@ -42,7 +43,7 @@ export function comandoAmend() {
         });
         console.log(chalk.green('✔ Mensagem reescrita.'));
       } catch (erro) {
-        console.error(chalk.red(`✖ ${erro.message || erro}`));
+        console.error(chalk.red(`✖ ${mensagemDeErro(erro)}`));
         process.exitCode = 1;
       }
     });
