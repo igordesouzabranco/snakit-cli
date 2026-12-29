@@ -7,7 +7,7 @@ Ferramentas para o dia a dia do repositório, nada de mágica:
 | Comando | O que faz |
 | --- | --- |
 | `snakit new <nome>` | Cria projeto (9 templates). `--template`, `--yes`, `--pm`, `--ts`, `--no-install`, `--no-git`. |
-| `snakit commit` | Sugere mensagem. `--dry-run`, `--yes`, `--all`, `--push`, `--type`, `--scope`, `-m`, `--message`, `--break`, `--ai`, `--allow-send`. |
+| `snakit commit` | Sugere mensagem. `--dry-run`, `--yes`, `--all`, `--push`, `--type`, `--scope`, `-m`, `--message`, `--break`, `--ai`, `--allow-send`, `--porcelain`. |
 | `snakit hook` | `install` / `uninstall` / `status` (`--ai`). |
 | `snakit lint` | Valida mensagem. `[mensagem]`, `--from`, `--to`. |
 | `snakit changelog` | Gera `CHANGELOG.md`. `--from`, `--to`, `--dry-run`, `--stdout`. |
@@ -121,6 +121,31 @@ A CLI sai com **código 1** e uma mensagem que já diz o que fazer quando:
 Erros do git que dão certo como aviso em vez de quebrar o fluxo (nunca em
 texto cru): identidade de commit ausente, assinatura GPG falhando e hooks que
 rejeitam o commit (o motivo aparece resumido em uma linha).
+
+## `snakit hook`
+
+Instala (ou remove/verifica) o hook `prepare-commit-msg` do git, que
+preenche a mensagem do commit automaticamente com o `snakit commit`. O hook:
+
+- grava **só a mensagem** no arquivo — sem a linha `Dry-run:` nem o rodapé
+  `(sugestão por ...)` (para isso ele usa `snakit commit --porcelain`);
+- **preserva os comentários** que o git escreve no arquivo da mensagem;
+- **não mexe** em mensagem que o próprio git/usuário já montou: `-m`/`-F`,
+  merge, squash ou amend (o git informa a origem como argumento do hook);
+- usa as regras locais por padrão; com `--ai` ele sugere pela IA.
+
+| Comando | O que faz |
+| --- | --- |
+| `snakit hook install [--ai]` | Instala o hook em `.git/hooks/prepare-commit-msg` (um hook existente vira `.snakit-backup`). |
+| `snakit hook uninstall` | Remove o hook e restaura o backup, se houver. |
+| `snakit hook status` | Mostra se o hook está instalado e em qual modo (local ou `ai`). |
+
+```bash
+snakit hook install          # sugestão pelas regras locais (offline)
+snakit hook install --ai     # sugestão pela IA (precisa de ANTHROPIC_API_KEY)
+snakit hook status           # confere o que está instalado
+snakit hook uninstall        # volta ao jeito anterior
+```
 
 ## Identidade de git (user.name / user.email)
 

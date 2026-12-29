@@ -22,24 +22,43 @@ function avisarSemIdentidade() {
   );
 }
 
-function hookContent(modo = 'local') {
+/**
+ * Corpo do hook prepare-commit-msg.
+ *
+ * Regras do script gerado:
+ * - $2 diz de onde veio a mensagem. Para -m/-F (`message`), merge, squash e
+ *   amend/-c/-C (`commit…`) o git já cuidou da mensagem: sai sem tocar;
+ * - só grava a saída de `commit --porcelain`, que é SÓ a mensagem (sem
+ *   "Dry-run:" nem "(sugestão por ...)");
+ * - mantém os comentários que o git escreveu no arquivo e acrescenta a
+ *   mensagem depois deles.
+ */
+export function hookContent(modo = 'local') {
   const iaFlag = modo === 'ai' ? '--ai' : '';
   return `#!/bin/sh
 # Snakit hook (instalado por snakit hook install)
 # Modo: ${modo}
 
 msgFile="$1"
+src="$2"
 
-# Usa regras locais por padrão; IA só se configurado (--ai ou .snakitrc.json)
-snakit commit --dry-run --yes ${iaFlag} > /dev/null 2>&1 || true
+# Mensagem que o próprio git/usuário já montou: -m/-F, merge, squash ou
+# amend (-c/-C). O git informa a origem em $2 — nesses casos não mexemos.
+case "$src" in
+  message|merge|squash|commit*) exit 0 ;;
+esac
 
-# Se o usuário quiser preencher a mensagem automaticamente:
-if command -v snakit >/dev/null 2>&1; then
-  msg=$(snakit commit --dry-run --yes ${iaFlag} 2>/dev/null || echo "")
-  if [ -n "$msg" ]; then
-    echo "$msg" > "$msgFile"
-  fi
-fi
+command -v snakit >/dev/null 2>&1 || exit 0
+
+# --porcelain devolve SÓ a mensagem; erros (ex.: stage vazio) vão pro lixo.
+msg=$(snakit commit --dry-run --yes ${iaFlag} --porcelain 2>/dev/null) || exit 0
+[ -n "$msg" ] || exit 0
+
+# Preserva os comentários do git e grava só a mensagem depois deles.
+tmp="$msgFile.snakit"
+grep '^#' "$msgFile" > "$tmp" 2>/dev/null || true
+printf '\\n%s\\n' "$msg" >> "$tmp"
+mv "$tmp" "$msgFile"
 `;
 }
 

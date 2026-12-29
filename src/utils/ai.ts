@@ -143,10 +143,11 @@ ${diff}
 \`\`\``;
 }
 
-/** Valida o formato `tipo(escopo): descricao` (escopo opcional). */
+/** Valida o formato `tipo(escopo): descricao` (escopo opcional), com o
+ *  marcador `!` opcional do breaking change (`feat!: ...`). */
 export function ehMensagemValida(mensagem) {
   const primeiraLinha = String(mensagem ?? '').split('\n')[0].trim();
-  return new RegExp(`^(${TIPOS_VALIDOS})(\\([^)]+\\))?: \\S.*$`).test(primeiraLinha);
+  return new RegExp(`^(${TIPOS_VALIDOS})(\\([^)]+\\))?!?: \\S.*$`).test(primeiraLinha);
 }
 
 /** Remove cercas de código (```) que o modelo por vezes adiciona. */

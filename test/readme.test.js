@@ -69,6 +69,17 @@ describe('README x CLI', () => {
     }
   });
 
+  test('README documenta hook install [--ai], hook uninstall e hook status', () => {
+    const readme = readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
+    for (const trecho of ['snakit hook install', 'snakit hook uninstall', 'snakit hook status']) {
+      assert.ok(readme.includes(trecho), `README deve documentar "${trecho}"`);
+    }
+    assert.ok(
+      readme.includes('hook install [--ai]'),
+      'README deve citar a flag --ai do hook install',
+    );
+  });
+
   test('README documenta snakit-ignore e as flags novas do check', () => {
     const readme = readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
     assert.ok(readme.includes('snakit-ignore'), 'README deve documentar snakit-ignore');

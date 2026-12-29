@@ -201,6 +201,11 @@ describe('ehMensagemValida', () => {
     assert.equal(ehMensagemValida('feat: adiciona carrinho\n\nCorpo explicando o porquê.'), true);
   });
 
+  test('aceita o marcador ! do breaking change', () => {
+    assert.equal(ehMensagemValida('feat!: remove api antiga'), true);
+    assert.equal(ehMensagemValida('feat(api)!: muda o contrato'), true);
+  });
+
   test('rejeita texto solto', () => {
     assert.equal(ehMensagemValida('mexi em umas coisas'), false);
   });

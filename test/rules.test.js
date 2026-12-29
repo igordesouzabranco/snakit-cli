@@ -10,6 +10,7 @@ import {
   criarDescricao,
   montarMensagem,
   gerarSugestao,
+  TEXTOS,
 } from '../src/utils/rules.js';
 
 // Atalhos para montar os arquivos que o git devolveria.
@@ -247,5 +248,24 @@ describe('gerarSugestao — ponta a ponta', () => {
 
   test('caso do enunciado: branch fix', () => {
     assert.equal(gerarSugestao([alterado('src/login.js')], 'fix/login').message, 'fix(src): corrige login');
+  });
+});
+
+describe('TEXTOS — verbo de cada tipo, nos dois idiomas', () => {
+  test('style tem verbo próprio em pt-BR e en', () => {
+    // `descobrirTipo` devolve "style" para CSS/SCSS: o tipo precisa existir
+    // nos TEXTOS dos dois idiomas, junto com feat/fix/docs/chore/...
+    assert.equal(TEXTOS['pt-BR'].style, 'atualiza');
+    assert.equal(TEXTOS.en.style, 'update');
+  });
+
+  test('todos os tipos que as regras emitem têm verbo nos dois idiomas', () => {
+    // descobrirTipo só devolve estes: é o que o `textos[type]` usa no verbo.
+    const tipos = ['feat', 'fix', 'docs', 'style', 'refactor', 'test', 'chore'];
+    for (const idioma of ['pt-BR', 'en']) {
+      for (const tipo of tipos) {
+        assert.ok(TEXTOS[idioma][tipo], `TEXTOS["${idioma}"].${tipo} está faltando`);
+      }
+    }
   });
 });

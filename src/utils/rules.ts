@@ -5,11 +5,14 @@
 
 // Verbos e palavras por idioma. `idioma` vem do .snakitrc.json e só muda
 // a MENSAGEM de commit — a interface da CLI continua em português.
-const TEXTOS = {
+// Exportado para os testes conferirem que todo tipo emitido pelas regras
+// tem verbo nos dois idiomas.
+export const TEXTOS = {
   'pt-BR': {
     feat: 'adiciona',
     fix: 'corrige',
     docs: 'atualiza',
+    style: 'atualiza',
     chore: 'atualiza',
     refactor: 'atualiza',
     test: 'atualiza',
@@ -20,6 +23,7 @@ const TEXTOS = {
     feat: 'add',
     fix: 'fix',
     docs: 'update',
+    style: 'update',
     chore: 'update',
     refactor: 'update',
     test: 'update',
