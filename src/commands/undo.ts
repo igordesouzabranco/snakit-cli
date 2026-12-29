@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { execSync } from 'node:child_process';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
+import { mensagemDeErro } from '../utils/erros.js';
 
 export function comandoUndo() {
   const cmd = new Command('undo');
@@ -18,7 +19,7 @@ export function comandoUndo() {
         execSync('git reset --soft HEAD~1', { stdio: 'inherit' });
         console.log(chalk.green('✔ Último commit desfeito (alterações no stage).'));
       } catch (e) {
-        console.error(chalk.red('✖ Erro: ' + (e.message || e)));
+        console.error(chalk.red('✖ Erro: ' + mensagemDeErro(e)));
         process.exitCode = 1;
       }
     });

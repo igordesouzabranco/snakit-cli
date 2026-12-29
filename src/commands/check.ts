@@ -7,10 +7,11 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Command } from 'commander';
 import chalk from 'chalk';
-import { analisarStage, ehBinario } from '../utils/check.js';
+import { analisarStage, ehBinario, type Achado, type ArquivoStage } from '../utils/check.js';
+import type { ErroComando } from '../utils/erros.js';
 
 /** Roda um comando git com os argumentos em array (sem shell). */
-function rodarGit(argumentos, dir) {
+function rodarGit(argumentos: string[], dir: string) {
   return execFileSync('git', argumentos, {
     cwd: dir,
     encoding: 'utf8',
@@ -19,10 +20,10 @@ function rodarGit(argumentos, dir) {
 }
 
 /** Coleta metadados dos arquivos no stage: tamanho e se é binário. */
-function carregarArquivosStage(dir) {
+function carregarArquivosStage(dir: string): ArquivoStage[] {
   const nomeSaida = rodarGit(['diff', '--cached', '--name-only'], dir);
   const caminhos = nomeSaida.split(/\r?\n/).filter(Boolean);
-  const arquivos = [];
+  const arquivos: ArquivoStage[] = [];
 
   for (const caminho of caminhos) {
     try {
@@ -41,7 +42,7 @@ function carregarArquivosStage(dir) {
   return arquivos;
 }
 
-function imprimirAchados(erros, avisos) {
+function imprimirAchados(erros: Achado[], avisos: Achado[]) {
   if (erros.length > 0) {
     console.error(chalk.red(`✖ Erros (${erros.length}):`));
     for (const a of erros) {
@@ -85,17 +86,19 @@ Exemplos:
       let diff;
       try {
         diff = rodarGit(['diff', '--cached', '-U0'], dir);
-      } catch (erro) {
+      } catch (falha) {
+        const erro = falha as ErroComando;
         const motivo = (typeof erro.stderr === 'string' && erro.stderr.trim()) || erro.message;
         console.error(chalk.red(`✖ O git falhou: ${motivo}`));
         process.exitCode = 1;
         return;
       }
 
-      let arquivos;
+      let arquivos: ArquivoStage[];
       try {
         arquivos = carregarArquivosStage(dir);
-      } catch (erro) {
+      } catch (falha) {
+        const erro = falha as ErroComando;
         const motivo = (typeof erro.stderr === 'string' && erro.stderr.trim()) || erro.message;
         console.error(chalk.red(`✖ O git falhou: ${motivo}`));
         process.exitCode = 1;

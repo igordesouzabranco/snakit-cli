@@ -9,18 +9,19 @@ import chalk from 'chalk';
 import inquirer from 'inquirer';
 import { isGitInstalled, init, add, commit, ehErroIdentidade } from '../utils/git.js';
 import { garantirIdentidade } from '../utils/identidade.js';
-import { validarNomeProjeto, listarTemplates, copiarTemplate, substituirPlaceholders } from '../utils/files.js';
+import { validarNomeProjeto, listarTemplates, copiarTemplate, substituirPlaceholders, type Template } from '../utils/files.js';
+import { mensagemDeErro } from '../utils/erros.js';
 import { montarMensagem } from '../utils/rules.js';
 import { carregarConfig } from '../utils/config.js';
 
-function falhar(mensagem) {
+function falhar(mensagem: string) {
   console.error(chalk.red(`✖ ${mensagem}`));
   process.exitCode = 1;
 }
 
 /** Roda `npm install` mostrando a saída na tela. Falha não derruba o
  *  scaffold, mas sai com código 1 — erro é erro. */
-function instalarDependencias(destino, pm = 'npm') {
+function instalarDependencias(destino: string, pm = 'npm') {
   const comando = pm === 'npm' ? 'npm install' : `${pm} install`;
   try {
     execSync(comando, { cwd: destino, stdio: 'inherit' });
@@ -32,7 +33,7 @@ function instalarDependencias(destino, pm = 'npm') {
   }
 }
 
-function mostrarProximosPassos(nome, instalou, pm = 'npm', template = null) {
+function mostrarProximosPassos(nome: string, instalou: boolean, pm = 'npm', template: Template | null = null) {
   console.log('');
   console.log(chalk.bold('Próximos passos:'));
   console.log(`  cd ${nome}`);
@@ -80,7 +81,7 @@ Exemplos:
         const templates = listarTemplates(config);
         if (templates.length === 0) return falhar('Nenhum template encontrado em src/templates/.');
 
-        let escolhido = null;
+        let escolhido: Template;
         if (opcoes.template) {
           const extra = templates.find((t) => t.valor === opcoes.template);
           if (!extra) return falhar('Template "' + opcoes.template + '" não encontrado.');
@@ -155,7 +156,7 @@ Exemplos:
             } catch (erro) {
               console.log(
                 chalk.yellow(
-                  `Projeto criado, mas o primeiro commit não foi feito: ${erro.message}. ` +
+                  `Projeto criado, mas o primeiro commit não foi feito: ${mensagemDeErro(erro)}. ` +
                     'Rode `git add -A && git commit` depois de configurar o git.',
                 ),
               );
@@ -168,7 +169,7 @@ Exemplos:
 
         mostrarProximosPassos(validacao.nome, opcoes.install && instalou, pm, escolhido);
       } catch (erro) {
-        falhar(String(erro.message || erro));
+        falhar(mensagemDeErro(erro));
       }
     });
 

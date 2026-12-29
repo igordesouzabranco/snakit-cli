@@ -20,7 +20,8 @@ import {
   push,
 } from '../utils/git.js';
 import { gerarSugestao } from '../utils/rules.js';
-import { carregarConfig } from '../utils/config.js';
+import { carregarConfig, type Config } from '../utils/config.js';
+import { mensagemDeErro } from '../utils/erros.js';
 import { garantirIdentidade } from '../utils/identidade.js';
 import {
   obterChave,
@@ -31,9 +32,23 @@ import {
   limparResposta,
 } from '../utils/ai.js';
 
+interface OpcoesCommit {
+  all?: boolean;
+  push?: boolean;
+  type?: string;
+  scope?: string;
+  message?: string;
+  break?: boolean;
+  dryRun?: boolean;
+  porcelain?: boolean;
+  yes?: boolean;
+  ai?: boolean;
+  allowSend?: boolean;
+}
+
 /** Mensagens de erro claras: dizem o problema E o próximo passo. */
-function erroDoGit(erro) {
-  const texto = String(erro.message || erro);
+function erroDoGit(erro: unknown) {
+  const texto = mensagemDeErro(erro);
   if (/not recognized|não é reconhecido|command not found/i.test(texto)) {
     return 'Git não está instalado (ou não está no PATH). Instale em git-scm.com e tente de novo.';
   }
@@ -47,12 +62,12 @@ function erroDoGit(erro) {
  * Aviso informativo da CLI. Com `--porcelain` ele vai para o stderr: assim a
  * saída no stdout fica sendo SÓ a mensagem, que é o que o hook do git captura.
  */
-function informar(opcoes, ...textos) {
+function informar(opcoes: OpcoesCommit | undefined, ...textos: unknown[]) {
   if (opcoes?.porcelain) console.error(...textos);
   else console.log(...textos);
 }
 
-function falhar(mensagem) {
+function falhar(mensagem: string) {
   console.error(chalk.red(`✖ ${mensagem}`));
   process.exitCode = 1;
 }
@@ -61,7 +76,7 @@ function falhar(mensagem) {
  * Toda a etapa opcional da IA. Devolve a mensagem ou null — e null significa
  * "cai para as regras locais", nunca um erro fatal.
  */
-async function gerarComIA(branch, opcoes, config) {
+async function gerarComIA(branch: string, opcoes: OpcoesCommit, config: Config) {
   if (!obterChave()) {
     informar(opcoes, chalk.yellow('• --ai ignorado: a variável ANTHROPIC_API_KEY não está definida.'));
     informar(opcoes, chalk.gray('  Usando as regras locais (grátis e offline).'));
@@ -107,18 +122,18 @@ async function gerarComIA(branch, opcoes, config) {
     return resposta;
   } catch (erro) {
     // Nunca imprimimos variáveis de ambiente aqui: só a mensagem do erro.
-    informar(opcoes, chalk.yellow(`• IA indisponível: ${erro.message}. Usando as regras locais.`));
+    informar(opcoes, chalk.yellow(`• IA indisponível: ${mensagemDeErro(erro)}. Usando as regras locais.`));
     return null;
   }
 }
 
 /** Marca o assunto como breaking change: `tipo(escopo): x` → `tipo(escopo)!: x`. */
-function marcarBreaking(assunto) {
+function marcarBreaking(assunto: string) {
   return assunto.replace(/^([a-z]+)(\([^)]*\))?!?: /, '$1$2!: ');
 }
 
 /** Descrição da primeira linha: tudo depois de ": " (ou a linha inteira). */
-function descricaoDoAssunto(mensagem) {
+function descricaoDoAssunto(mensagem: string) {
   const assunto = String(mensagem).split('\n')[0].trim();
   const corte = assunto.indexOf(': ');
   return corte >= 0 ? assunto.slice(corte + 2).trim() : assunto;
@@ -126,13 +141,13 @@ function descricaoDoAssunto(mensagem) {
 
 /** Rodapé `BREAKING CHANGE:` separado por linha em branco (Conventional
  *  Commits). Se a mensagem já tem o rodapé, não duplica. */
-function adicionarRodapeBreaking(mensagem, texto) {
+function adicionarRodapeBreaking(mensagem: string, texto: string) {
   if (/^BREAKING CHANGE:/m.test(mensagem)) return mensagem;
   const base = mensagem.replace(/\s+$/, '');
   return `${base}\n\nBREAKING CHANGE: ${texto}`;
 }
 
-export function montarMensagemComOpcoes(sugestao, opcoes) {
+export function montarMensagemComOpcoes(sugestao: string, opcoes: OpcoesCommit) {
   let tipo = opcoes.type || sugestao.split(':')[0].split('(')[0];
   let scope = opcoes.scope || '';
   let desc = sugestao.split(': ')[1] || '';
@@ -156,7 +171,7 @@ export function montarMensagemComOpcoes(sugestao, opcoes) {
   return msg;
 }
 
-async function escolherAcao(mensagemSugerida) {
+async function escolherAcao(mensagemSugerida: string): Promise<string | null> {
   console.log('');
   console.log(chalk.bold('Mensagem sugerida:'));
   console.log(`  ${chalk.cyan(mensagemSugerida)}`);
@@ -186,7 +201,7 @@ async function escolherAcao(mensagemSugerida) {
       name: 'mensagem',
       message: 'Edite o assunto do commit:',
       default: assunto,
-      validate: (valor) => (valor.trim() ? true : 'A mensagem não pode ficar vazia.'),
+      validate: (valor: string) => (valor.trim() ? true : 'A mensagem não pode ficar vazia.'),
     },
   ]);
   return [mensagem.trim(), ...corpo].join('\n');
@@ -216,7 +231,7 @@ Exemplos:
   $ snakit commit --yes       aceita a sugestão e commita na hora
   $ snakit commit --ai        sugere pela IA (grátis para as regras locais)`,
     )
-    .action(async (opcoes) => {
+    .action(async (opcoes: OpcoesCommit) => {
       try {
         const config = carregarConfig();
         if (config.aviso) informar(opcoes, chalk.yellow(`• ${config.aviso}`));
@@ -246,7 +261,7 @@ Exemplos:
 
         const branch = getCurrentBranch();
 
-        let mensagem = null;
+        let mensagem: string | null = null;
         let origem = 'regras locais';
 
         // --ai liga a IA; .snakitrc.json {"useAi": true} também liga.

@@ -10,7 +10,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { listarTemplates, copiarTemplate, substituirPlaceholders } from '../src/utils/files.js';
+import { listarTemplates, copiarTemplate, substituirPlaceholders } from '../dist/src/utils/files.js';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const temporarias = [];

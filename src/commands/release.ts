@@ -7,6 +7,7 @@ import { Command } from 'commander';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import chalk from 'chalk';
+import { mensagemDeErro } from '../utils/erros.js';
 import { commit, criarTag } from '../utils/git.js';
 import { garantirIdentidade } from '../utils/identidade.js';
 
@@ -66,7 +67,7 @@ export function comandoRelease() {
           console.log(chalk.green('✔ Release ' + novaVersao + ' criado.'));
         }
       } catch (erro) {
-        console.error(chalk.red(`✖ Release falhou: ${erro.message || erro}`));
+        console.error(chalk.red(`✖ Release falhou: ${mensagemDeErro(erro)}`));
         process.exitCode = 1;
       }
     });

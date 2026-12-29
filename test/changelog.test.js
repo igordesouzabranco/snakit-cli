@@ -9,7 +9,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { criarRepoTemporario, limparPastasTemporarias } from './helpers/git.js';
-import { parsearAssunto, formatarItem, agruparCommits, tituloSecao } from '../src/commands/changelog.js';
+import { parsearAssunto, formatarItem, agruparCommits, tituloSecao } from '../dist/src/commands/changelog.js';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -132,7 +132,7 @@ describe('tituloSecao', () => {
 describe('snakit changelog — integração', () => {
   function rodarChangelog(pasta, ...args) {
     try {
-      const saida = execFileSync(process.execPath, [path.join(RAIZ, 'bin', 'snakit.js'), 'changelog', '--stdout', ...args], {
+      const saida = execFileSync(process.execPath, [path.join(RAIZ, 'dist', 'bin', 'snakit.js'), 'changelog', '--stdout', ...args], {
         cwd: pasta,
         encoding: 'utf8',
         stdio: ['pipe', 'pipe', 'pipe'],

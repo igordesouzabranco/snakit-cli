@@ -13,7 +13,7 @@ import {
   limparResposta,
   obterChave,
   obterModelo,
-} from '../src/utils/ai.js';
+} from '../dist/src/utils/ai.js';
 
 after(() => {
   delete process.env.ANTHROPIC_API_KEY;

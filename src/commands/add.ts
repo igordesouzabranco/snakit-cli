@@ -2,14 +2,12 @@ import { Command } from 'commander';
 import { existsSync, readdirSync, cpSync, copyFileSync } from 'node:fs';
 import path from 'node:path';
 import inquirer from 'inquirer';
-import { fileURLToPath } from 'node:url';
 import chalk from 'chalk';
 import { RAIZ_PACOTE } from '../utils/root.js';
 
-const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RECURSOS = path.join(RAIZ_PACOTE, 'src', 'resources');
 
-function listarRecursos() {
+function listarRecursos(): string[] {
   try {
     return readdirSync(RECURSOS, { withFileTypes: true })
       .filter(i => i.isDirectory())

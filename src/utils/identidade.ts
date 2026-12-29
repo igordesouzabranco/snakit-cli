@@ -20,6 +20,21 @@ import {
   emailValido,
   definirIdentidadeLocal,
 } from './git.js';
+import type { Config, Identidade } from './config.js';
+
+interface OpcoesIdentidade {
+  config?: Config | null;
+  yes?: boolean;
+  interativo?: boolean;
+}
+
+type Garantia =
+  | { modo: 'cancelada'; identidade: null; temporaria: false }
+  | {
+      modo: 'configurada' | 'config-local' | 'config-arquivo' | 'temporaria';
+      identidade: Identidade;
+      temporaria: boolean;
+    };
 
 /** Identidade usada quando não há nenhuma configurada (só naquele commit). */
 export const IDENTIDADE_TEMPORARIA = { nome: 'Snakit', email: 'snakit@localhost' };
@@ -41,7 +56,7 @@ function dicaDeConfiguracao() {
  *   temporaria: true quando a identidade NÃO está gravada no git e precisa
  *   ser passada com `-c user.name=… -c user.email=…` no comando do commit.
  */
-export async function garantirIdentidade(dir = process.cwd(), opcoes = {}) {
+export async function garantirIdentidade(dir = process.cwd(), opcoes: OpcoesIdentidade = {}): Promise<Garantia> {
   const { config = null, yes = false } = opcoes;
 
   const atual = obterIdentidade(dir);
@@ -88,7 +103,7 @@ export async function garantirIdentidade(dir = process.cwd(), opcoes = {}) {
           type: 'input',
           name: 'nome',
           message: 'Seu nome:',
-          validate: (valor) => (valor.trim() ? true : 'O nome não pode ficar vazio.'),
+          validate: (valor: string) => (valor.trim() ? true : 'O nome não pode ficar vazio.'),
         },
       ]);
       const { email } = await inquirer.prompt([
@@ -96,7 +111,7 @@ export async function garantirIdentidade(dir = process.cwd(), opcoes = {}) {
           type: 'input',
           name: 'email',
           message: 'Seu e-mail:',
-          validate: (valor) =>
+          validate: (valor: string) =>
             emailValido(valor) ? true : 'E-mail inválido (exemplo: voce@exemplo.com).',
         },
       ]);

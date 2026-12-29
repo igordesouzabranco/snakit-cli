@@ -11,7 +11,7 @@ import {
   montarMensagem,
   gerarSugestao,
   TEXTOS,
-} from '../src/utils/rules.js';
+} from '../dist/src/utils/rules.js';
 
 // Atalhos para montar os arquivos que o git devolveria.
 const novo = (file) => ({ status: 'A', file });

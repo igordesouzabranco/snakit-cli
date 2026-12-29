@@ -6,8 +6,6 @@
     "rootDir": ".",
     "outDir": "dist",
     "strict": true,
-    "allowJs": true,
-    "checkJs": false,
     "types": ["node"]
   },
   "include": ["bin", "src"],

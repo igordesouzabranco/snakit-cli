@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { montarMensagemComOpcoes } from '../src/commands/commit.js';
+import { montarMensagemComOpcoes } from '../dist/src/commands/commit.js';
 
 describe('montarMensagemComOpcoes', () => {
   test('sobrescreve tipo', () => {

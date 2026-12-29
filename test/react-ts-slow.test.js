@@ -32,7 +32,7 @@ describe('react-ts — fumaça lenta (SNAKIT_SLOW_TESTS=1)', () => {
 
       execFileSync(
         process.execPath,
-        [path.join(RAIZ, 'bin', 'snakit.js'), 'new', 'x', '--template', 'react-ts', '--yes', '--no-install'],
+        [path.join(RAIZ, 'dist', 'bin', 'snakit.js'), 'new', 'x', '--template', 'react-ts', '--yes', '--no-install'],
         { cwd: raiz, stdio: 'pipe' },
       );
 

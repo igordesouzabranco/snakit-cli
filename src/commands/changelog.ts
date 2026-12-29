@@ -9,7 +9,14 @@ import { carregarConfig } from '../utils/config.js';
 
 // Títulos de grupo por idioma. build/ci/chore compartilham o grupo
 // "Manutenção"/"Chores" (chave 'chore').
-const TITULOS = {
+interface Commit {
+  hash: string;
+  data: string;
+  assunto: string;
+  corpo?: string;
+}
+
+const TITULOS: Record<string, Record<string, string>> = {
   'pt-BR': {
     feat: 'Funcionalidades',
     fix: 'Correções',
@@ -37,12 +44,12 @@ const TITULOS = {
 const ORDEM_TIPOS = ['feat', 'fix', 'docs', 'refactor', 'perf', 'test', 'chore'];
 
 /** Chave de grupo do tipo: build/ci/chore caem todos em "chore". */
-function chaveDeTipo(tipo) {
+function chaveDeTipo(tipo: string) {
   if (['build', 'ci', 'chore'].includes(tipo)) return 'chore';
   return ORDEM_TIPOS.includes(tipo) ? tipo : 'outro';
 }
 
-function textosDe(idioma) {
+function textosDe(idioma: string) {
   return TITULOS[idioma] ?? TITULOS['pt-BR'];
 }
 
@@ -55,7 +62,7 @@ function obterTags() {
 
 /** Lê os commits do range. Separa registros com \x1e e campos com \x1f
  *  para o corpo (que pode ter várias linhas) não quebrar o parser. */
-function obterCommits(from, to) {
+function obterCommits(from: string, to: string): Commit[] {
   const range = from ? `${from}..${to || 'HEAD'}` : (to || 'HEAD');
   try {
     const saida = execSync(
@@ -74,7 +81,7 @@ function obterCommits(from, to) {
 }
 
 /** Divide o assunto em tipo, escopo, descrição e se é breaking. */
-export function parsearAssunto(assunto) {
+export function parsearAssunto(assunto: string) {
   const casamento = String(assunto).match(/^(\w+)(?:\(([^)]*)\))?(!)?:\s*(.+)$/);
   if (!casamento) {
     return { tipo: 'outro', escopo: '', descricao: String(assunto), breaking: false };
@@ -84,17 +91,17 @@ export function parsearAssunto(assunto) {
 }
 
 /** Monta a linha do changelog: "- **api:** descrição (hash, data)". */
-export function formatarItem(commit) {
+export function formatarItem(commit: Commit) {
   const { escopo, descricao } = parsearAssunto(commit.assunto);
   const prefixo = escopo ? `**${escopo}:** ` : '';
   return `- ${prefixo}${descricao} (${commit.hash}, ${commit.data})`;
 }
 
 /** Agrupa os commits por tipo legível; breaking sai separado no topo. */
-export function agruparCommits(commits, idioma = 'pt-BR') {
+export function agruparCommits(commits: Commit[], idioma = 'pt-BR') {
   const textos = textosDe(idioma);
-  const breaking = [];
-  const grupos = new Map();
+  const breaking: Commit[] = [];
+  const grupos = new Map<string, Commit[]>();
 
   for (const commit of commits) {
     const parsed = parsearAssunto(commit.assunto);
@@ -105,26 +112,26 @@ export function agruparCommits(commits, idioma = 'pt-BR') {
     }
     const chave = chaveDeTipo(parsed.tipo);
     if (!grupos.has(chave)) grupos.set(chave, []);
-    grupos.get(chave).push(commit);
+    grupos.get(chave)!.push(commit);
   }
 
-  const secoes = [];
+  const secoes: { titulo: string; itens: Commit[] }[] = [];
   if (breaking.length > 0) {
     secoes.push({ titulo: textos.breaking, itens: breaking });
   }
   for (const tipo of ORDEM_TIPOS) {
     if (grupos.has(tipo)) {
-      secoes.push({ titulo: textos[tipo], itens: grupos.get(tipo) });
+      secoes.push({ titulo: textos[tipo], itens: grupos.get(tipo)! });
     }
   }
   if (grupos.has('outro')) {
-    secoes.push({ titulo: textos.outro, itens: grupos.get('outro') });
+    secoes.push({ titulo: textos.outro, itens: grupos.get('outro')! });
   }
   return secoes;
 }
 
 /** Data curta do último commit de uma ref (tag, branch, hash). */
-function obterDataRef(ref) {
+function obterDataRef(ref: string) {
   try {
     return execSync(`git log -1 --date=short --format=%ad ${ref}`, {
       encoding: 'utf8',
@@ -135,7 +142,7 @@ function obterDataRef(ref) {
 
 /** Título da seção: "Não lançado"/"Unreleased" quando o fim é HEAD;
  *  quando é uma tag/histórico, vira "1.3.2 — 2026-10-31" (sem o "v"). */
-export function tituloSecao(to, idioma, dataFinal = '') {
+export function tituloSecao(to: string, idioma: string, dataFinal = '') {
   if (!to || to === 'HEAD') return idioma === 'en' ? 'Unreleased' : 'Não lançado';
   const versao = String(to).replace(/^v/, '');
   return dataFinal ? `${versao} — ${dataFinal}` : versao;

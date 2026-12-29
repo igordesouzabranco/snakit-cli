@@ -12,7 +12,7 @@ import {
   listarTemplates,
   copiarTemplate,
   substituirPlaceholders,
-} from '../src/utils/files.js';
+} from '../dist/src/utils/files.js';
 
 const temporarias = [];
 

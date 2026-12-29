@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(RAIZ, 'bin', 'snakit.js');
+const BIN = path.join(RAIZ, 'dist', 'bin', 'snakit.js');
 const temporarias = [];
 
 function pastaTemporaria(prefixo = 'snakit-readme-') {

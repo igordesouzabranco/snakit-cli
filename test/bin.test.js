@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(RAIZ, 'bin', 'snakit.js');
+const BIN = path.join(RAIZ, 'dist', 'bin', 'snakit.js');
 const temporarias = [];
 
 function pastaTemporaria(prefixo = 'snakit-bin-') {
@@ -55,7 +55,7 @@ function descobrirComandos() {
   return comandos;
 }
 
-describe('bin/snakit.js', () => {
+describe('dist/bin/snakit.js', () => {
   test('--help raiz sai com exit 0 e lista comandos', () => {
     const { status, saida } = rodarCli('--help');
     assert.equal(status, 0);

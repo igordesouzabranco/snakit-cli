@@ -68,9 +68,9 @@ function importadosRecursivamente(inicial, raiz = RAIZ) {
 describe('npm pack --dry-run', () => {
   test('inclui o bin/snakit.js e todos os arquivos que ele importa', () => {
     const pacote = arquivosDoPacote();
-    assert.ok(pacote.includes('bin/snakit.js'), 'bin/snakit.js faltando no pacote');
+    assert.ok(pacote.includes('dist/bin/snakit.js'), 'bin/snakit.js faltando no pacote');
 
-    const importados = importadosRecursivamente('bin/snakit.js');
+    const importados = importadosRecursivamente('dist/bin/snakit.js');
     assert.ok(importados.size > 5, 'devia seguir vários imports');
     for (const arquivo of importados) {
       assert.ok(pacote.includes(arquivo), `arquivo importado faltando no pacote: ${arquivo}`);

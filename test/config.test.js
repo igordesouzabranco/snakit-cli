@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { carregarConfig, ARQUIVO_CONFIG } from '../src/utils/config.js';
+import { carregarConfig, ARQUIVO_CONFIG } from '../dist/src/utils/config.js';
 
 const temporarias = [];
 

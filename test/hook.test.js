@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { hookContent } from '../src/commands/hook.js';
+import { hookContent } from '../dist/src/commands/hook.js';
 
 const COMENTARIOS = [
   '# Please enter the commit message for your changes. Lines starting',
@@ -42,7 +42,7 @@ after(() => {
 function encontrarSh() {
   const candidatos = [];
   try {
-    const execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8', stdio: 'pipe' }).trim();
+    const execPath = execFileSync('git', ['--exec-path'], { encoding: 'utf8', mode: 0o755 }).trim();
     const raiz = path.resolve(execPath, '..', '..', '..');
     candidatos.push(path.join(raiz, 'usr', 'bin', 'sh.exe'));
     candidatos.push(path.join(raiz, 'bin', 'sh'));

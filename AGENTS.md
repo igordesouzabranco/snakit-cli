@@ -16,7 +16,7 @@ Repositório: <https://github.com/igordesouzabranco/snakit-cli> · npm: <https:/
 - Node 18+ (testado em v24.18.1), **ES Modules** (`"type": "module"`)
 - Dependências: apenas `commander`, `inquirer`, `chalk`
 - IA é opcional e **não** está em `dependencies` — import dinâmico com queda para `fetch` nativo (`ANTHROPIC_API_KEY` lida só de variável de ambiente)
-- Sem TypeScript. Testes exclusivamente com `node:test` / `node:assert`
+- TypeScript (`strict`), compilado com `tsc` para `dist/`. Imports relativos usam `.js`. Testes em JS com `node:test`, rodando sobre o `dist/`
 - Interface e documentação em **pt-BR**; a opção `idioma` de `.snakitrc.json` afeta **só** a mensagem de commit (`pt` | `en`)
 - Não ampliar o escopo sem perguntar
 

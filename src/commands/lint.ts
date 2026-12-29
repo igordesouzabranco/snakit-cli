@@ -3,7 +3,8 @@
 
 import { Command } from 'commander';
 import { ehMensagemValida } from '../utils/ai.js';
-import { carregarConfig } from '../utils/config.js';
+import { carregarConfig, type Config } from '../utils/config.js';
+import type { ErroComando } from '../utils/erros.js';
 import { execFileSync } from 'node:child_process';
 import chalk from 'chalk';
 
@@ -19,10 +20,10 @@ function obterMensagemUltimoCommit() {
 }
 
 /** Valida UMA mensagem e devolve a lista de erros (vazia = válida). */
-function validarMensagem(texto, config) {
+function validarMensagem(texto: string, config: Config) {
   const linhas = texto.split('\n');
   const primeira = linhas[0] || '';
-  const erros = [];
+  const erros: string[] = [];
 
   if (!ehMensagemValida(texto)) erros.push('Formato inválido (deve ser tipo(escopo): descrição)');
 
@@ -51,7 +52,7 @@ function validarMensagem(texto, config) {
 
 /** Referência segura: sem vazios e sem começar com "-" (senão o git leria
  *  como opção, e nada aqui monta string de shell — só argumentos soltos). */
-function refSegura(ref) {
+function refSegura(ref: unknown) {
   return typeof ref === 'string' && ref.trim() !== '' && !ref.startsWith('-');
 }
 
@@ -60,7 +61,11 @@ function refSegura(ref) {
  * Devolve { total, invalidos: [{ hash, erros }] } ou { erro } quando o
  * intervalo nem pode ser lido.
  */
-function validarIntervalo(de, ate, config) {
+type Intervalo =
+  | { erro: string }
+  | { erro?: undefined; total: number; invalidos: { hash: string; erros: string[] }[] };
+
+function validarIntervalo(de: string, ate: string, config: Config): Intervalo {
   if (!refSegura(de) || !refSegura(ate)) {
     return { erro: 'Referência inválida: --from/--to não podem começar com "-".' };
   }
@@ -72,12 +77,13 @@ function validarIntervalo(de, ate, config) {
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-  } catch (erro) {
+  } catch (falha) {
+    const erro = falha as ErroComando;
     const motivo = String(erro.stderr || erro.message || erro).trim().split('\n')[0];
     return { erro: `Não consegui ler o intervalo ${de}..${ate}: ${motivo}` };
   }
 
-  const invalidos = [];
+  const invalidos: { hash: string; erros: string[] }[] = [];
   let total = 0;
   for (const bloco of saida.split('\x1e')) {
     const conteudo = bloco.replace(/^\n/, '').trim();
@@ -112,7 +118,7 @@ export function comandoLint() {
           return;
         }
         const resultado = validarIntervalo(opcoes.from, opcoes.to || 'HEAD', config);
-        if (resultado.erro) {
+        if (resultado.erro !== undefined) {
           console.error(chalk.red(`✖ ${resultado.erro}`));
           process.exitCode = 1;
           return;

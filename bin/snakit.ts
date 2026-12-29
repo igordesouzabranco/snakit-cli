@@ -1,6 +1,7 @@
+#!/usr/bin/env node
+
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import { comandoCommit } from '../src/commands/commit.js';
 import { comandoNew } from '../src/commands/new.js';
@@ -14,7 +15,6 @@ import { comandoAdd } from '../src/commands/add.js';
 
 // Lê a versão direto do package.json: assim nunca sobra versão divergente
 // entre o `--version` e o que foi publicado no npm.
-const aqui = path.dirname(fileURLToPath(import.meta.url));
 const pacote = JSON.parse(readFileSync(path.join(RAIZ_PACOTE, 'package.json'), 'utf8'));
 
 // Cria o programa principal e registra os comandos nele.

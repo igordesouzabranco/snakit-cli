@@ -4,6 +4,13 @@
 // executam comandos e devolvem dados. A lógica fica em rules.js.
 
 import { execSync } from 'node:child_process';
+import type { Arquivo } from './rules.js';
+import type { Identidade } from './config.js';
+import type { ErroComando } from './erros.js';
+
+interface OpcoesCommit {
+  identidade?: Identidade | null;
+}
 
 /**
  * Executa um comando git e devolve a saída como texto.
@@ -18,7 +25,7 @@ import { execSync } from 'node:child_process';
  * - encoding: faz a saída virar string em vez de Buffer
  * - stdio:   guardamos stderr em vez de deixar ele vazar no terminal
  */
-function executarGit(argumentos, { dir = process.cwd(), input = '' } = {}) {
+function executarGit(argumentos: string, { dir = process.cwd(), input = '' } = {}): string {
   try {
     const saida = execSync(`git ${argumentos}`, {
       cwd: dir,
@@ -28,13 +35,14 @@ function executarGit(argumentos, { dir = process.cwd(), input = '' } = {}) {
       maxBuffer: 10 * 1024 * 1024, // 10 MB: evita estourar em diffs grandes
     });
     return saida.trim();
-  } catch (erro) {
+  } catch (falha) {
+    const erro = falha as ErroComando;
     // O erro do execSync vem com o stderr do git dentro dele. Reprocessamos
     // para deixar a mensagem curta e útil para quem usa a CLI.
     const stderr = typeof erro.stderr === 'string' ? erro.stderr.trim() : '';
     const tipo = reconhecerTipoDeErro(stderr);
     const texto = tipo ? traduzirErro(stderr, tipo) : (stderr || erro.message);
-    const novoErro = new Error(texto);
+    const novoErro: ErroComando = new Error(texto);
     novoErro.status = erro.status;
     novoErro.stderr = stderr;
     novoErro.tipo = tipo;
@@ -49,7 +57,7 @@ function executarGit(argumentos, { dir = process.cwd(), input = '' } = {}) {
 const PADRAO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Diz se um e-mail tem cara de e-mail (regex simples, sem rede). */
-export function emailValido(email) {
+export function emailValido(email: unknown): boolean {
   return typeof email === 'string' && PADRAO_EMAIL.test(email.trim());
 }
 
@@ -60,14 +68,14 @@ export function emailValido(email) {
  * Sem identidade, devolve strings vazias — nunca lança erro.
  */
 export function obterIdentidade(dir = process.cwd()) {
-  const lerConfig = (chave) => {
+  const lerConfig = (chave: string) => {
     try {
       return executarGit(`config --get ${chave}`, { dir });
     } catch {
       return '';
     }
   };
-  const primeiro = (...valores) => {
+  const primeiro = (...valores: (string | undefined)[]) => {
     for (const valor of valores) {
       const texto = String(valor ?? '').trim();
       if (texto) return texto;
@@ -95,7 +103,7 @@ export function temIdentidade(dir = process.cwd()) {
 }
 
 /** Tira aspas e caracteres de shell do valor (Windows usa cmd, POSIX sh). */
-function limparValor(valor) {
+function limparValor(valor: string) {
   return String(valor).replace(/["`%$]/g, '').trim();
 }
 
@@ -104,7 +112,7 @@ function limparValor(valor) {
  * Servem para a identidade temporária e para a do `.snakitrc.json`,
  * que não estão gravadas em nenhum arquivo de configuração do git.
  */
-function flagsIdentidade(identidade) {
+function flagsIdentidade(identidade: Identidade | null) {
   if (!identidade || !identidade.nome || !identidade.email) return '';
   const nome = limparValor(identidade.nome);
   const email = limparValor(identidade.email);
@@ -116,7 +124,7 @@ function flagsIdentidade(identidade) {
  * Grava identidade SÓ no repositório informado (`git config` sem --global).
  * Nunca tocamos no ~/.gitconfig de ninguém.
  */
-export function definirIdentidadeLocal(dir, { nome, email }) {
+export function definirIdentidadeLocal(dir: string, { nome, email }: Identidade) {
   executarGit(`config user.name "${limparValor(nome)}"`, { dir });
   executarGit(`config user.email "${limparValor(email)}"`, { dir });
 }
@@ -151,7 +159,7 @@ export function isGitRepo(dir = process.cwd()) {
  * - D = deleted
  * - R = renamed (nesta o git manda 3 colunas: R100  antigo  novo)
  */
-export function getStagedFiles(dir = process.cwd()) {
+export function getStagedFiles(dir = process.cwd()): Arquivo[] {
   const saida = executarGit('diff --staged --name-status', { dir });
   if (!saida) return [];
 
@@ -205,7 +213,7 @@ const PADROES_HOOK =
   /\.git[/\\]hooks|hook (failed|exited|declined)|hook(s)? .+ exited with code|(pre-commit|commit-msg|prepare-commit-msg) hook/i;
 
 /** 'identidade' | 'gpg' | 'hook' | null — o que o stderr está dizendo. */
-function reconhecerTipoDeErro(stderr) {
+function reconhecerTipoDeErro(stderr: string) {
   const texto = String(stderr || '');
   if (PADROES_IDENTIDADE.test(texto)) return 'identidade';
   if (PADROES_GPG.test(texto)) return 'gpg';
@@ -214,7 +222,7 @@ function reconhecerTipoDeErro(stderr) {
 }
 
 /** Primeira linha que presta (sem os "hint:" de tutorial do git). */
-function primeiraLinhaUtil(stderr) {
+function primeiraLinhaUtil(stderr: string) {
   const linhas = String(stderr || '')
     .split(/\r?\n/)
     .map((linha) => linha.trim())
@@ -224,7 +232,7 @@ function primeiraLinhaUtil(stderr) {
 }
 
 /** Mensagem curta e acionável em pt-BR para cada tipo de erro conhecido. */
-function traduzirErro(stderr, tipo) {
+function traduzirErro(stderr: string, tipo: string) {
   if (tipo === 'identidade') {
     return (
       'O git não tem identidade de commit configurada (user.name e user.email). ' +
@@ -250,7 +258,8 @@ function traduzirErro(stderr, tipo) {
  * true quando o erro é de identidade ausente (usado para decidir exit code
  * no `snakit new`, onde só isso não é fatal).
  */
-export function ehErroIdentidade(erro) {
+export function ehErroIdentidade(falha: unknown): boolean {
+  const erro = falha as Partial<ErroComando> | null | undefined;
   if (erro && erro.tipo === 'identidade') return true;
   const texto = `${erro?.message || erro || ''} ${erro?.stderr || ''}`;
   return PADROES_IDENTIDADE.test(texto);
@@ -269,17 +278,17 @@ export function ehErroIdentidade(erro) {
  * `identidade` ({ nome, email }) é opcional: quando vem, vale SÓ para este
  * comando, via `-c user.name=… -c user.email=…` (nada é gravado no git).
  */
-export function commit(message, dir = process.cwd(), { identidade = null } = {}) {
+export function commit(message: string, dir = process.cwd(), { identidade = null }: OpcoesCommit = {}) {
   return executarGit(`${flagsIdentidade(identidade)}commit -F -`, { dir, input: message });
 }
 
 /** Reescreve a mensagem do último commit (mesmo caminho seguro do commit). */
-export function amend(message, dir = process.cwd(), { identidade = null } = {}) {
+export function amend(message: string, dir = process.cwd(), { identidade = null }: OpcoesCommit = {}) {
   return executarGit(`${flagsIdentidade(identidade)}commit --amend -F -`, { dir, input: message });
 }
 
 /** Cria tag anotada (o tagger também precisa de identidade). */
-export function criarTag(tag, mensagem, dir = process.cwd(), { identidade = null } = {}) {
+export function criarTag(tag: string, mensagem: string, dir = process.cwd(), { identidade = null }: OpcoesCommit = {}) {
   return executarGit(`${flagsIdentidade(identidade)}tag -a ${tag} -m "${limparValor(mensagem)}"`, { dir });
 }
 

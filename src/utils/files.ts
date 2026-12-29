@@ -1,21 +1,9 @@
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync, renameSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { RAIZ_PACOTE } from './root.js';
+import type { Config } from './config.js';
 
-interface TemplateExtra {
-  valor: string;
-  nome: string;
-  descricao?: string;
-  pasta: string;
-}
-
-interface Config {
-  templatesExtras?: TemplateExtra[];
-  dir?: string;
-}
-
-interface Template {
+export interface Template {
   valor: string;
   nome: string;
   descricao: string;
@@ -27,7 +15,6 @@ interface Template {
 type Validacao = { ok: true; nome: string } | { ok: false; erro: string };
 type Dados = Record<string, unknown>;
 
-const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ_TEMPLATES = path.join(RAIZ_PACOTE, 'src', 'templates');
 
 const EXTENSOES_DE_TEXTO = new Set([
@@ -91,7 +78,7 @@ const CATALOGO: Template[] = [
  * `.snakitrc.json` declarar em "templatesExtras".
  * Devolve [{ valor, nome, descricao, pasta? }].
  */
-export function listarTemplates(config: Config = {}): Template[] {
+export function listarTemplates(config: Partial<Config> = {}): Template[] {
   const pastas = new Set(
     readdirSync(RAIZ_TEMPLATES, { withFileTypes: true })
       .filter((item) => item.isDirectory())
@@ -116,7 +103,7 @@ export function listarTemplates(config: Config = {}): Template[] {
  * árvore inteira de arquivos e subpastas.
  * Template extra aceita caminho absoluto ou relativo à pasta de trabalho.
  */
-export function copiarTemplate(template: string, destino: string, config: Config = {}): void {
+export function copiarTemplate(template: string, destino: string, config: Partial<Config> = {}): void {
   const extra = (config.templatesExtras ?? []).find((item) => item.valor === template);
   const origem = extra
     ? path.resolve(config.dir ?? process.cwd(), extra.pasta)
@@ -152,7 +139,7 @@ export function copiarTemplate(template: string, destino: string, config: Config
 
 /** Lê os primeiros 8 KB e procura byte nulo: se houver, é binário. */
 function ehTexto(caminho: string): boolean {
-  let descritor;
+  let descritor: number | undefined;
   try {
     descritor = openSync(caminho, 'r');
     const buffer = Buffer.alloc(8192);
@@ -168,7 +155,7 @@ function ehTexto(caminho: string): boolean {
 /** Caminha pela pasta devolvendo os arquivos de texto.
  *  Extensão conhecida (texto ou binária) decide direto; o resto é sniffado. */
 function listarArquivosDeTexto(dir: string): string[] {
-  const encontrados = [];
+  const encontrados: string[] = [];
 
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     const caminho = path.join(dir, item.name);

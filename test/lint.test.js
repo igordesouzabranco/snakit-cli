@@ -9,11 +9,11 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ehMensagemValida } from '../src/utils/ai.js';
+import { ehMensagemValida } from '../dist/src/utils/ai.js';
 import { criarRepoTemporario, limparPastasTemporarias } from './helpers/git.js';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BIN = path.join(RAIZ, 'bin', 'snakit.js');
+const BIN = path.join(RAIZ, 'dist', 'bin', 'snakit.js');
 
 after(limparPastasTemporarias);
 
