@@ -4,7 +4,7 @@
 [![licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org)
 
-🐍 **Site:** [SEU-SITE.vercel.app](https://SEU-SITE.vercel.app)
+🐍 **Site:** [snakit-web.vercel.app](https://snakit-web.vercel.app)
 
 Toolkit de linha de comando para quem trabalha com Git e Node.js: cria projetos a partir de templates, sugere mensagens de commit no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/), valida, gera changelog, versiona e revisa o que vai ser commitado.
 
