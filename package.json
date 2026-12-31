@@ -1,6 +1,6 @@
 {
   "name": "snakit",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "type": "module",
   "bin": {
     "snakit": "dist/bin/snakit.js"
